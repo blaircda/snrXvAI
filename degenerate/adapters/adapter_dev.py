@@ -14,7 +14,15 @@ def call_example(model, sys_input, txt_input, call_id=None):
         output="Here is my draft of the paper:```LaTeX \n\\begin{abstract}\n We show that $x=4$ and so on.\n\\end{abstract}\n\\section{Introduction}Using the well-known Witten equation,\\begin{equation}E=mc^2\\end{equation} we find $\\alpha=2$.\n\\section{Conclusions}\nNone\n```"
     elif model["name"]=="example_bad_compile":
         output="\n\\begin{abstract}\nTest abstract, please ignore\n\\end{abstract}\n\\section{Introduction}Using the well-known Witten equation,\\begin{equation}\\E=mc^2\\end{equation} we find $\\alpha=2$.\n\\section{Conclusions}\nNone"
-
+    elif model["name"]=="raise_transient":
+        raise TransientError("Test transient error")
+    elif model["name"]=="raise_config":
+        raise ConfigError("Test config error")
+    elif model["name"]=="raise_output":
+        raise OutputError("Test output error")
+    elif model["name"]=="raise_generation":
+        raise GenerationError("Test generation error")
+        
     response = {
         "id": "12345",
         "status": "completed",

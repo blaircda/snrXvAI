@@ -1,6 +1,6 @@
 import shutil, subprocess, tempfile, os, signal, re, random
 from pathlib import Path
-from degenerate.errors import OutputError
+from degenerate.errors import OutputError, LaTeXError
 from degenerate.paths import PAPERS_DIR, FAILED_DIR
 
 common_packages = r"""\usepackage[dvipsnames]{xcolor}
@@ -135,10 +135,7 @@ def check_source(source, papername):
 def make_full_source(source, title, paper_authors, job_id):
 
     PREAMBLE = random.choice([PREAMBLE_A, PREAMBLE_B, PREAMBLE_C, PREAMBLE_D])
-    source = check_source(source, job_id)
     
-    full_source = PREAMBLE
-
     authors = ', '.join(paper_authors)
 
     # extract abstract
@@ -150,10 +147,10 @@ def make_full_source(source, title, paper_authors, job_id):
     if idx1 != -1 and idx2 != -1:
         abstract = source[idx1 + len(start_abs):idx2].strip()
     else:
-        abstract= "No abstract provided"
+        raise OutputError("No abstract")
 
     source = source[idx2+len(end_abs):]
-
+    source = check_source(source, job_id)
 
     #full_source = PREAMBLE+f"\n\\title{{\\bf {title}}}\n\\author{{{authors}}}"+"\n\\begin{document}\n\\maketitle"+source+"\n\\end{document}"
     full_source = PREAMBLE+"\n\\begin{document}\n"+f"\n\\customtitle{{{title}}}{{{authors}}}{{{job_id}}}"+"{snrXv\\color{red}AI\\color{black}}"+f"{{{abstract}}}"+"\n\n\n"+source+"\n\\end{document}"
@@ -197,7 +194,7 @@ def make_paper(source, papername):
                 pass                                  # the group already ended by itself
             proc.communicate()                        # wait for it to end, close the pipes
             save_failure(source, papername, "build_timeout")
-            raise OutputError("Building pdf failed: timed out after 60s") from e
+            raise LaTeXError("Building pdf failed: timed out after 60s") from e
 
         if proc.returncode != 0:
             FAILED_DIR.mkdir(parents=True, exist_ok=True)
@@ -206,7 +203,7 @@ def make_paper(source, papername):
             if log_file.is_file():
                 shutil.copy(log_file, FAILED_DIR)
             save_failure(source, papername, "build_failed")
-            raise OutputError(f"Building pdf failed (latexmk exit code {proc.returncode})")
+            raise LaTeXError(f"Building pdf failed (latexmk exit code {proc.returncode})")
         else:
             print(f"Building paper {papername} succeeded")
             for f in [ f"{papername}.tex", f"{papername}.pdf"]:

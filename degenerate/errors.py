@@ -5,8 +5,10 @@ class GenerationError(Exception):
         super().__init__(message)
         self.usage = usage
 class TransientError(GenerationError):
-    """Temporary failure: retry"""
+    """Temporary failure: possible to retry"""
 class ConfigError(GenerationError):    
     """Gave wrong input to model calls: do not retry"""
 class OutputError(GenerationError):
     """Output returned is unusable"""
+class LaTeXError(GenerationError):
+    """LaTeX build failed"""

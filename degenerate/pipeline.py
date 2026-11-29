@@ -59,7 +59,7 @@ def create_jobs(timestamp, list_of_models, list_of_titles, paper_struct):
         
     random.shuffle(paper_authors)
     for models, title in zip(paper_authors, titles):
-        stages = [ {"model": models[0], "version": "initial"} ] + [{"model":m, "version": "revision"} for m in models[1:]]
+        stages = [ {"model": models[0], "version": "initial", "status": "Not run"} ] + [{"model":m, "version": "revision", "status": "Not run"} for m in models[1:]]
         papername = YYMM+"."+format_id(XXXXX)
         job_info = {
             "job_id": papername,
@@ -97,21 +97,43 @@ def process_paper(job):
             adapter = PROVIDERS[model["provider"]]
             # make the prompt
             prompt = make_user_prompt(stage["version"], title, source)
+
             # send the prompt to the adapter
+            # don't retry
             r = adapter(model, SYS_PROMPT, prompt, call_id = f"{job_id}_{i}")
+
+            # send the prompt to the adapter
+            # retry once 
+            #try:
+            #    r = adapter(model, SYS_PROMPT, prompt, call_id = f"{job_id}_{i}")
+            #except TransientError as e:
+            #    print(f"Transient error: {e}")
+            #    time.sleep(10) 
+            #    print("Retrying once")
+            #    r = adapter(model, SYS_PROMPT, prompt, call_id = f"{job_id}_{i}")
+
+            # record usage
             stage["usage"] = compute_cost(model, r["usage"])
+            
             # check for empty output
             if not (r["output"] or "").strip():
-                raise OutputError(f"Empty output for {job['job_id']} with model {model['name']}")
+                raise OutputError(f"Empty output")
+                
             # check the source at this stage
             source = check_source(r["output"], job['job_id'])
+            
             # get name of the model with effort for the pdf
             display_name = model["display_name"]
             if model.get("options", {}).get("effort") is not None:
                 display_name += " ("+model["options"]["effort"]+")"
             paper_authors.append(display_name)
+            stage["status"] = "Success"
     except GenerationError as e:
-        stage["error"] = True
+        stage["status"] = "Error"
+        stage["error"] = {
+            "type": type(e).__name__,
+            "message": str(e)
+        }
         if e.usage is not None:
             stage["usage"] = compute_cost(model, e.usage)
         raise
@@ -138,20 +160,30 @@ def run_processes(jobs):
         try:
             result = process_paper(job)
         except TransientError as e:
-            job["error"] = str(e)
-            retry_later.append(job)
-            #retry_later.append( (job, str(e)) )
-        except GenerationError as e:
-            job["error"] = str(e)
+            job["error"] = {
+                "type": type(e).__name__,
+                "message": str(e)
+            }
             failures.append(job)
-            #failures.append( (job, str(e)) )
+            #either view as failure or try again later
+            #retry_later.append(job)
+        except GenerationError as e:
+            job["error"] = {
+                "type": type(e).__name__,
+                "message": str(e)
+            }
+            failures.append(job)
         except Exception as e: # anything unanticipated
-            job["error"] = f"Unexpected {type(e).__name__}: {e}"
-            job["traceback"] = traceback.format_exc()
+            job["error"] = {
+                "type": type(e).__name__,
+                "message": str(e),
+                "traceback": traceback.format_exc()
+            }
             print(f"Unexpected error in {job['job_id']}: {type(e).__name__}")
             failures.append(job)
         else:
-            result.pop("error", None)
+            result.pop("error", None) # this removes a transient error for a retry job that succeeds
+                                      # however it would be better to redo at stage level 
             results.append(result)
             
     return results, failures, retry_later

@@ -10,7 +10,11 @@ DEV_MODELS = [
     {"name": "example_bad_latex", "provider": "dev", "display_name": "Example Author (invalid LaTeX)", "input_cost":1,"output_cost":1},
     {"name": "example_bad_input", "provider": "dev", "display_name": "Example Author (forbidden LaTeX)", "input_cost":1,"output_cost":1},
     {"name": "example_bad_compile", "provider": "dev", "display_name": "Example Author (bad compile)", "input_cost":1,"output_cost":1},
-    {"name": "example_bad_markdown", "provider": "dev", "display_name": "Example Author (bad markdown)", "input_cost":1,"output_cost":1} 
+    {"name": "example_bad_markdown", "provider": "dev", "display_name": "Example Author (bad markdown)", "input_cost":1,"output_cost":1},
+    {"name": "raise_transient", "provider": "dev", "display_name": "Raiser", "input_cost":1,"output_cost":1},
+    {"name": "raise_config", "provider": "dev", "display_name": "Raiser", "input_cost":1,"output_cost":1},
+    {"name": "raise_output", "provider": "dev", "display_name": "Raiser", "input_cost":1,"output_cost":1},
+    {"name": "raise_generation", "provider": "dev", "display_name": "Raiser", "input_cost":1,"output_cost":1},
     #{"name": "gemini-3.5-flash-lite", "provider": "gemini", "display_name": "Gemini 3.5 Flash Lite 10 output tokens", "options": {"max_output_tokens": 10}, "input_cost":0.3,"output_cost":2.5 },
     #{"name": "gemini-3.5-flash-lite", "provider": "gemini", "display_name": "Gemini 3.5 Flash Lite 10000 output tokens", "options": {"max_output_tokens": 10000}, "input_cost":0.3, "output_cost":2.5 },
     #{"name": "nvidia/nemotron-3.5-super-vl:free", "provider": "openrouter", "display_name": "Nvidia Nemotron 10 output tokens", "options": {"max_output_tokens": 10} },

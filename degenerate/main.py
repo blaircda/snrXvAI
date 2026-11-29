@@ -14,12 +14,6 @@ def print_jobs(jobs):
         print(json.dumps(job, indent=2))
         print()
 
-def print_failed_jobs(jobs):
-    for job in jobs:
-        print(json.dumps(job, indent=2))
-        #print(json.dumps(error))
-        print()
-
 def stage_cost(stage):
     usage = stage.get("usage") or {}
     reported = usage.get("reported_cost")
@@ -59,13 +53,12 @@ def tabularise(jobs):
         title = job["title"]
         error = job.get("error")
         if error is not None:
-            final_status = "**Error:** "+error
+            final_status = "**Error:** "+ error["type"]
         else:
             final_status = "**Completed**"
         stages = job["stages"]        
         table += f"\n|**{job_id}**|{len(stages)}|{get_tokens([job])}|{get_cost([job]):.3f}|{final_status}|"
 
-        ok = True
         for stage in stages:
             cost = stage_cost(stage) 
             model = stage["model"]["name"]
@@ -73,15 +66,7 @@ def tabularise(jobs):
                 model += " "+stage["model"]["options"]["effort"]
             version = stage["version"]
             tokens = stage_tokens(stage)
-            stage_status = stage.get("error")
-            if stage_status is None: # no error found
-                if ok:
-                    stage_status = "Success"
-                else:
-                    stage_status = "Not run"
-            else:
-                stage_status = "Error"
-                ok = False
+            stage_status = stage["status"]
             table += f"\n|{version}|{model}|{tokens}|{cost:.3f}|{stage_status}|"
 
     return table
@@ -105,8 +90,8 @@ def main(timestamp, paper_struct, Ntitles, models):
 
     results, failures, to_retry = run_processes(jobs)
 
-    #parse_timestamp = time.strftime("%Y-%m-%d %H:%M:%S", timestamp)
-
+    # optionally: can retry whole jobs
+    # treatment of TransientError in run_processes currently puts everything in failures
     if to_retry:
         time.sleep(120) 
         retry_results, retry_failures, retry_retry =  run_processes(to_retry)
@@ -127,15 +112,13 @@ def main(timestamp, paper_struct, Ntitles, models):
         print(table)
 
     if failures: # write failures to JSON
-        #print (f"Failed jobs ({len(failures)}/{Npapers}):\n")
         failures_save = { "date": timestamp, "papers": failures}
         with open(OUTPUT_DIR / 'errors.json', 'w', encoding='utf-8') as f:
             json.dump(failures_save, f, ensure_ascii=False, indent=2)
         print(f"\nFailed job listings saved to {OUTPUT_DIR}/errors.json")
-        #print_failed_jobs(failures)
+        #print_jobs(failures)
         
     if results: # write successful jobs to JSON
-        #print(f"Successful jobs: ({len(results)}/{Npapers})")
         results_save = { "date": timestamp, "papers": results}
         with open(OUTPUT_DIR / 'listing.json', 'w', encoding='utf-8') as f:
             json.dump(results_save, f, ensure_ascii=False, indent=2)
