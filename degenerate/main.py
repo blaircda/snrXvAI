@@ -139,7 +139,7 @@ def schedule_settings(timestamp):
     # use: day = date.fromisoformat(timestamp[:10]).weekday()
     # time invariant for now
     Npapers = 10
-    Ncollabs = 3
+    Ncollabs = 1
     max_paper_authors = 2
     Ntitles = 10
     model_choice = "balanced"
