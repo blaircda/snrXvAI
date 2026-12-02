@@ -132,11 +132,32 @@ def check_source(source, papername):
         raise OutputError("LaTeX code contains forbidden commands: "+" ".join(found))
     return source
 
-def make_full_source(source, title, paper_authors, job_id):
-
-    PREAMBLE = random.choice([PREAMBLE_A, PREAMBLE_B, PREAMBLE_C, PREAMBLE_D])
+def make_full_source(source, title, paper_authors, paper_insts, job_id):
     
+    PREAMBLE = random.choice([PREAMBLE_A, PREAMBLE_B, PREAMBLE_C, PREAMBLE_D])
+
+    Nauthors = len(paper_authors)
+    distinct_insts = list(dict.fromkeys(paper_insts)) # keep insts in appearance order
+    N_insts = len(distinct_insts)
+
+    if N_insts > 1:
+        letters = ["a","b","c","d"]
+        symbols = [r"$\dagger$",r"$\ddagger$",r"*", r"\textsection", r"\textparagraph"]
+        suits = [r"$\spadesuit$", r"$\clubsuit$", r"$\heartsuit$", r"$\diamondsuit$"] 
+        numbers = range(1, Nauthors+1)
+
+        if N_insts  > 4:
+            linkers = numbers
+        else:
+            linkers = random.choice([letters, symbols, suits, numbers])[:N_insts]
+
+        hash_inst = { inst: str(linker) for inst,linker in zip(distinct_insts, linkers) }
+                    
+        paper_authors = [author+r"\textsuperscript{"+hash_inst[inst]+r"}" for author, inst in zip(paper_authors, paper_insts)]
+        paper_insts = [r"\textsuperscript{"+hash_inst[inst]+r"}"+inst for inst in distinct_insts]
+        
     authors = ', '.join(paper_authors)
+    insts = r"\\".join(paper_insts)    
 
     # extract abstract
     start_abs = "\\begin{abstract}"
@@ -153,7 +174,8 @@ def make_full_source(source, title, paper_authors, job_id):
     source = check_source(source, job_id)
 
     #full_source = PREAMBLE+f"\n\\title{{\\bf {title}}}\n\\author{{{authors}}}"+"\n\\begin{document}\n\\maketitle"+source+"\n\\end{document}"
-    full_source = PREAMBLE+"\n\\begin{document}\n"+f"\n\\customtitle{{{title}}}{{{authors}}}{{{job_id}}}"+"{snrXv\\color{red}AI\\color{black}}"+f"{{{abstract}}}"+"\n\n\n"+source+"\n\\end{document}"
+    #full_source = PREAMBLE+"\n\\begin{document}\n"+f"\n\\customtitle{{{title}}}{{{authors}}}{{{job_id}}}"+"{snrXv\\color{red}AI\\color{black}}"+f"{{{abstract}}}"+"\n\n\n"+source+"\n\\end{document}"
+    full_source = PREAMBLE+"\n\\begin{document}\n"+f"\n\\customtitle{{{title}}}{{{authors}}}{{{job_id}}}"+f"{{{insts}}}"+f"{{{abstract}}}"+"\n\n\n"+source+"\n\\end{document}"
 
     return full_source, abstract
         

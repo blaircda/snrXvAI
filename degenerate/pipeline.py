@@ -42,7 +42,7 @@ def create_jobs(timestamp, list_of_models, list_of_titles, paper_struct):
 
     # assign models to papers
     # try to avoid having the same model twice on a collaboration
-    pool = list(list_of_models) 
+    pool = list(list_of_models)
     paper_authors = []
     for nauthors in paper_struct:
         authors = []
@@ -50,10 +50,10 @@ def create_jobs(timestamp, list_of_models, list_of_titles, paper_struct):
             cands = [x for x in pool if x not in authors]
             if cands:
                 pick = random.choice(cands)
-                authors.append(pick)
             else:
                 print("Unable to avoid duplicate models on a collaboration")
                 pick = random.choice(pool)
+            authors.append(pick)
             pool.remove(pick) 
         paper_authors.append(authors)
         
@@ -90,6 +90,7 @@ def process_paper(job):
     stages, title, job_id = job["stages"], job["title"], job["job_id"]
 
     paper_authors = []
+    paper_insts = []
     source = ""
     try:
         for i, stage in enumerate(stages):
@@ -124,9 +125,11 @@ def process_paper(job):
             
             # get name of the model with effort for the pdf
             display_name = model["display_name"]
+            display_inst = model["display_inst"]
             if model.get("options", {}).get("effort") is not None:
                 display_name += " ("+model["options"]["effort"]+")"
             paper_authors.append(display_name)
+            paper_insts.append(display_inst)
             stage["status"] = "Success"
     except GenerationError as e:
         stage["status"] = "Error"
@@ -139,7 +142,7 @@ def process_paper(job):
         raise
         
     # here could try except to send a source with invalid commands back to the model
-    full_source, abstract = make_full_source(source, title, paper_authors, job_id)
+    full_source, abstract = make_full_source(source, title, paper_authors, paper_insts, job_id)
 
     # here could try except to send a source which does not compile back to the model
     make_paper(full_source, job_id)
@@ -179,7 +182,7 @@ def run_processes(jobs):
                 "message": str(e),
                 "traceback": traceback.format_exc()
             }
-            print(f"Unexpected error in {job['job_id']}: {type(e).__name__}")
+            print(f"Unexpected error in {job['job_id']}: {type(e).__name__}\n{traceback.format_exc()}")
             failures.append(job)
         else:
             result.pop("error", None) # this removes a transient error for a retry job that succeeds
