@@ -1,8 +1,9 @@
 import time, random, traceback
-from degenerate.errors import GenerationError, TransientError, ConfigError, OutputError 
+from degenerate.errors import GenerationError, TransientError, ConfigError, OutputError, LaTeXError
 from degenerate.registry import PROVIDERS
 from degenerate.compile import make_paper, make_full_source, check_source
 from degenerate.prompts import make_user_prompt, SYS_PROMPT
+from degenerate.latexbot.fixer import latexbot_fix
 
 def create_jobs(timestamp, list_of_models, list_of_titles, paper_struct):
     """
@@ -144,10 +145,24 @@ def process_paper(job):
     # here could try except to send a source with invalid commands back to the model
     full_source, abstract = make_full_source(source, title, paper_authors, paper_insts, job_id)
 
-    # here could try except to send a source which does not compile back to the model
+
     make_paper(full_source, job_id)
-    
-    # assuming the tex worked return the job and abstract 
+    # here could try except to send a source which does not compile back to the model
+    #try:
+    #    make_paper(full_source, job_id)
+    #except LaTeXError as e:
+    #    paper_data = {
+    #        "id": job_id,
+    #        "error": str(e),
+    #        "log_file_extract": e.log
+    #    }
+    #    fixed, full_source = latexbot_fix(paper_data)
+    #    if not fixed:
+    #        print("Checking the latexbot changes as no successful pdf production is reported")
+    #        make_paper(full_source, job_id)
+
+    # assuming the tex worked return the job and abstract
+    # to do: rextract abstract from source in case edited by latexbot
     job["abstract"] = abstract
 
     return job

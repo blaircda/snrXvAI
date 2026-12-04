@@ -6,11 +6,11 @@ from degenerate.adapters.adapter_openai import call_openai
 from degenerate.adapters.adapter_openrouter import call_openrouter
 
 DEV_MODELS = [
-    {"name": "example_good", "provider": "dev", "display_name": "Example Author (good)", "display_inst": "Test University", "input_cost":1, "output_cost":1},
+    #{"name": "example_good", "provider": "dev", "display_name": "Example Author (good)", "display_inst": "Test University", "input_cost":1, "output_cost":1},
     #{"name": "example_bad_latex", "provider": "dev", "display_name": "Example Author (invalid LaTeX)", "display_inst": "Test Inst", "input_cost":1,"output_cost":1},
     #{"name": "example_bad_input", "provider": "dev", "display_name": "Example Author (forbidden LaTeX)", "display_inst": "Test Inst", "input_cost":1,"output_cost":1},
-    #{"name": "example_bad_compile", "provider": "dev", "display_name": "Example Author (bad compile)", "display_inst": "Test Inst", "input_cost":1,"output_cost":1},
-    {"name": "example_bad_markdown", "provider": "dev", "display_name": "Example Author (bad markdown)", "display_inst": "Test Institute", "input_cost":1,"output_cost":1},
+    {"name": "example_bad_compile", "provider": "dev", "display_name": "Example Author (bad compile)", "display_inst": "Test Inst", "input_cost":1,"output_cost":1},
+    #{"name": "example_bad_markdown", "provider": "dev", "display_name": "Example Author (bad markdown)", "display_inst": "Test Institute", "input_cost":1,"output_cost":1},
     #{"name": "raise_transient", "provider": "dev", "display_name": "Raiser", "input_cost":1,"output_cost":1},
     #{"name": "raise_config", "provider": "dev", "display_name": "Raiser", "input_cost":1,"output_cost":1},
     #{"name": "raise_output", "provider": "dev", "display_name": "Raiser", "input_cost":1,"output_cost":1},
