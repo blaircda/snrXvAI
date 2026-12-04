@@ -5,7 +5,7 @@ TOOL_LIST = [
     {
         "type": "function",
         "name": "read_log_file",
-        "description": "Read log file lines N.",
+        "description": "Read log file from lines start to lines stop, up to max 200 lines.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -24,7 +24,7 @@ TOOL_LIST = [
     {
         "type": "function",
         "name": "read_tex_file",
-        "description": "Read tex file lines N.",
+        "description": "Read log file from lines start to lines stop, up to max 200 lines.",
         "parameters": {
             "type": "object",
             "properties": {

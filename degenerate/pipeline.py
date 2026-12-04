@@ -146,20 +146,28 @@ def process_paper(job):
     full_source, abstract = make_full_source(source, title, paper_authors, paper_insts, job_id)
 
 
-    make_paper(full_source, job_id)
-    # here could try except to send a source which does not compile back to the model
-    #try:
-    #    make_paper(full_source, job_id)
-    #except LaTeXError as e:
-    #    paper_data = {
-    #        "id": job_id,
-    #        "error": str(e),
-    #        "log_file_extract": e.log
-    #    }
-    #    fixed, full_source = latexbot_fix(paper_data)
-    #    if not fixed:
-    #        print("Checking the latexbot changes as no successful pdf production is reported")
-    #        make_paper(full_source, job_id)
+    #make_paper(full_source, job_id)
+    # Make paper and fix with latexbot
+    try:
+        make_paper(full_source, job_id)
+    except LaTeXError as e:
+        paper_data = {
+            "id": job_id,
+            "error": str(e),
+            "log_file_extract": e.log
+        }
+        try:
+           fixed, full_source = latexbot_fix(paper_data)
+        except Exception as new_error:
+            # something went wrong with latexbot
+            # raise the original error
+            raise LaTeXError(new_error)
+        else:
+            # latexbot returned 
+            if not fixed: # if fixed is false either no pdf was produced
+                # or latexbot edited after a successful pdf
+                print("Checking the latexbot changes as no successful pdf production is reported")
+                make_paper(full_source, job_id)
 
     # assuming the tex worked return the job and abstract
     # to do: rextract abstract from source in case edited by latexbot

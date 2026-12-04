@@ -7,14 +7,14 @@ from degenerate.compile import make_paper
 from degenerate.errors import LaTeXError
 from degenerate.paths import PAPERS_DIR, FIX_DIR
 
-def run_harness(messages, paper_data, totals, log_file, max_iterations = 2):
+def run_harness(messages, paper_data, totals, log_file, max_iterations = 50):
     """
     """    
     usage = None
     system = SYS_INSTRUCTIONS
     tools = TOOL_LIST
-    built_flag = False
-    
+    success = False # assume the build has failed until notified otherwise
+
     for step in range(1,max_iterations+1):
         print(f"Turn {step}")
 
@@ -22,6 +22,7 @@ def run_harness(messages, paper_data, totals, log_file, max_iterations = 2):
         # no tools on last step so that cannot finish on unseen tool calls
         totals["model_calls"] += 1
 
+        # verbose printing
         outs = [summarise_item(o) for o in output]
         for item in outs:
             type_item = item["type"]
@@ -41,28 +42,34 @@ def run_harness(messages, paper_data, totals, log_file, max_iterations = 2):
             item for item in output if item.type == "function_call"
         ]
         if not tool_calls:
-            return built_flag, totals
-
-        compiles = [
-            tc for tc in tool_calls if tc.name == "build_df"
-        ]
+            return success, totals
     
         totals["tool_calls"] += len(tool_calls)
-        totals["compiles"] += len(compiles)
+
+        outputs = []
+        for tc in tool_calls: # loop over the tool calls to flag success and subsequent edits
+            output = call_function(tc.name, tc.arguments, paper_data, log_file)
+            if tc.name == "build_pdf":
+                totals["compiles"] += 1
+                if output == "Success":
+                    success = True
+            if tc.name == "edit_tex_file":
+                success == False
+            outputs.append(output)
 
         tool_outputs = [
             {
                 "type": "function_call_output",
                 "call_id": tc.call_id,
-                "output": call_function(tc.name, tc.arguments, paper_data, log_file, built_flag)
+                "output": output
             }
-            for tc in tool_calls
+            for tc, output in zip(tool_calls, outputs) 
         ]
 
         if tool_outputs:
             messages.extend(tool_outputs)
     log_event(log_file, "error", error="Max iterations")
-    return built_flag, totals
+    return success, totals
 
 def append_output(messages, output):
     for item in output:
@@ -81,7 +88,7 @@ def append_output(messages, output):
             if text:
                 messages.append({"role": "assistant", "content": text})
 
-def call_function(name, args_json, paper_data, log_file, built_flag):
+def call_function(name, args_json, paper_data, log_file):
 
     functions = ["read_log_file", "read_tex_file", "edit_tex_file", "build_pdf"]
 
@@ -109,13 +116,11 @@ def call_function(name, args_json, paper_data, log_file, built_flag):
             old_string = args.get("old_string")
             new_string = args.get("new_string")
             result = edit_file(texfile_path, old_string, new_string)
-            built_flag = False
         if name == "build_pdf":
             try:
                 source = texfile_path.read_text(encoding="utf-8")
                 make_paper(source, paper_id)
                 result = "Success"
-                built_flag = True
             except FileNotFoundError as e:
                 return f"Error: LaTeX source not found. Do not try again!"
             except LaTeXError as e:

@@ -1,5 +1,4 @@
 from pathlib import Path
-import signal, sys
 import datetime
 from degenerate.errors import LaTeXError, GenerationError
 from degenerate.paths import LOGS_DIR, FIX_DIR
@@ -7,6 +6,9 @@ from degenerate.latexbot.harness import run_harness
 from degenerate.latexbot.setup import log_event
 
 def latexbot_fix(paper_data):
+    """
+    Runs an agent to fix the paper specified by paper_data
+    """
     paper_id = paper_data["id"]
     LOGS_DIR.mkdir(exist_ok=True)
     log_file = LOGS_DIR / f"latexbot_{paper_id}.jsonl"
@@ -23,25 +25,20 @@ def latexbot_fix(paper_data):
     print()
     try:
         messages.append({"role": "user", "content": start})
-        built_flag, totals = run_harness(messages, paper_data, totals, log_file)   # runs the tool loop
-        if built_flag:
-            end_reason = "Success"
+        success, totals = run_harness(messages, paper_data, totals, log_file)   # runs the tool loop
+        if success:
+            end_reason = "success"
         else:
-            end_reason = "Loop reached max iterations"
-    except LaTeXError as e:
-        end_reason = f"latexbot error: {type(e).__name__}: {e}"
-        raise
-    except GenerationError as e:
-        end_reason = f"latexbot error: {type(e).__name__}: {e}"
-        raise
+            end_reason = "failure"
     except Exception as e:
-        end_reason = f"latexbot error: {type(e).__name__}: {e}"
-        raise
+        end_reason = f"latexbot could not fix due to {type(e).__name__}: {str(e)}"
+        raise LaTeXError(end_reason)
     finally:
-        log_event(log_file, "shutdown", reason=end_reason, **totals)
+        print(totals)
+        log_event(log_file, "finished", reason=end_reason, **totals)
 
     # return the changed source for recompile
     texfile_path = FIX_DIR / f"{paper_id}.tex" 
     source = texfile_path.read_text(encoding="utf-8")
 
-    return built_flag, source
+    return success, source

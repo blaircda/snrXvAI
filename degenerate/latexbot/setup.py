@@ -1,22 +1,27 @@
 import os, functools, json
 from datetime import datetime, timezone
 import openai
+from degenerate.errors import GenerationError, TransientError, ConfigError, OutputError 
+
 
 MODEL = {
     "slug": "nvidia/nemotron-3.5-super-vl:free",
 }
 
-SYS_INSTRUCTIONS = """Your job is to fix a LaTeX file that did not compile.
+SYS_INSTRUCTIONS = """Fix a LaTeX file that did not compile.
 
-You have functions available to read the .log and .tex file, edit the .tex file, and build the pdf.
+Use read_log_file to read the .log file.
+Use read_tex_file to read the .tex file.
+Use edit_tex_file to edit the .tex file by string replacement.
+Use build_pdf to attempt to build the pdf.
 
 The LaTeX preamble already includes the following packages:
 geometry,xcolor(with dvipsnames),amssymb,amsfonts,amsmath,amsthm,cite,hyperref,setspace,tikz (with libraries positioning,calc,arrows.meta)
-and defines theorem, lemma, proposition, corollary, conjecture, definition, remark, example environments.
-There are no \newcommands defined.
+and defines the following environments: theorem, lemma, proposition, corollary, conjecture, definition, remark, example.
+There are no \\newcommands defined other than a \\customtitle
 
 The local texlive installation is based on the following LaTeX packages: `texlive-latex-base` `texlive-latex-recommended` `texlive-pictures`. This cannot be changed.
-The pdf is built using `latexmk -pdf -pdflatex=pdflatex -interaction=nonstopmode -no-shell-escape -halt-on-error`. This cannot be changed.
+The pdf is built using `latexmk -pdf -pdflatex=pdflatex -interaction=nonstopmode -no-shell-escape -halt-on-error`. This cannot be changed. Due to these settings, only 1 error at a time will appear in the log file.
 """
 
 @functools.cache
@@ -27,26 +32,45 @@ def client():
     )
 
 def call(system, messages, tools, log_file):
-
+    """
+    Call LLM via API
+    """
     kwargs = {
         "model": MODEL["slug"],
-        "max_output_tokens": 96000,
+        "max_output_tokens": 10,
         "instructions": SYS_INSTRUCTIONS,
         "input": messages
     }
     if tools:
         kwargs["tools"] = tools
-        
 
     try:
         r = client().responses.create(
             **kwargs
         )
-    except openai.APIError as e: # (hopefully) catch all API errors and raise
-        log_event(log_file, "model_call", error=e)
-        raise GenerationError(f"latexbot API error :: OpenAI {type(e).__name__}: {e}") from e        
-        
+    except (openai.BadRequestError, openai.AuthenticationError, openai.PermissionDeniedError, openai.NotFoundError) as e:
+        # 400, 401, 403, 404
+        raise ConfigError(f"OpenAI {type(e).__name__}: {e}") from e
+    except (openai.ConflictError, openai.RateLimitError, openai.InternalServerError, openai.APIConnectionError)  as e:
+        # 409, 429, 5xx, connection errors
+        raise TransientError(f"OpenAI {type(e).__name__}: {e}") from e
+    except openai.APIError as e:
+        # anything else
+        raise GenerationError(f"OpenAI {type(e).__name__}: {e}") from e
+
+    status = r.status
+    usage = {"input_tokens": r.usage.input_tokens, "output_tokens": r.usage.output_tokens, "reported_cost": getattr(r.usage, "cost", None)} 
     log_event(log_file, "model_call", output = r.output, usage = r.usage) 
+
+    if status != "completed":
+        if r.incomplete_details:
+            reason = r.incomplete_details.reason
+        elif r.error:
+            reason = f"{r.error.code}: {r.error.message}"
+        else:
+            reason = "unknown"
+        raise OutputError(f"OpenAI response not completed: status {status}, reason {reason}", usage = usage)
+        
     return r.output, r.output_text, r.usage
 
 def to_jsonable(obj):

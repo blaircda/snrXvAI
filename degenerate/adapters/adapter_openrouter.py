@@ -52,13 +52,6 @@ def call_openrouter(model, sys_input, txt_input, call_id=None):
     )
     
     if status != "completed":
-
-        #FAILED_DIR.mkdir(parents=True, exist_ok=True)
-        #(FAILED_DIR / f"{call_id}_response.json").write_text(
-        #    response.model_dump_json(indent=2, exclude_none=True),
-        #    encoding="utf-8",
-        #)
-
         if response.incomplete_details:
             reason = response.incomplete_details.reason
         elif response.error:
