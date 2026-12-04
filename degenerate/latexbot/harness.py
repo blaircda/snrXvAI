@@ -1,6 +1,5 @@
 from pathlib import Path
-import signal, sys, json
-import datetime
+import json
 from degenerate.latexbot.setup import call, SYS_INSTRUCTIONS, log_event
 from degenerate.latexbot.tools import TOOL_LIST, read_file, edit_file
 from degenerate.compile import make_paper
