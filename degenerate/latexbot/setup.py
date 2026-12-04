@@ -37,7 +37,7 @@ def call(system, messages, tools, log_file):
     """
     kwargs = {
         "model": MODEL["slug"],
-        "max_output_tokens": 10,
+        "max_output_tokens": 96000,
         "instructions": SYS_INSTRUCTIONS,
         "input": messages
     }
