@@ -141,10 +141,10 @@ def process_paper(job):
         if e.usage is not None:
             stage["usage"] = compute_cost(model, e.usage)
         raise
-        
+
+    # to do: tidy up abstract extraction
     # here could try except to send a source with invalid commands back to the model
     full_source, abstract = make_full_source(source, title, paper_authors, paper_insts, job_id)
-
 
     #make_paper(full_source, job_id)
     # Make paper and fix with latexbot
@@ -160,7 +160,7 @@ def process_paper(job):
            fixed, full_source = latexbot_fix(paper_data)
         except Exception as new_error:
             # something went wrong with latexbot
-            # raise the original error
+            # raise the latexbot error as a LaTeX error
             raise LaTeXError(new_error)
         else:
             # latexbot returned 

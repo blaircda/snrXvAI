@@ -206,7 +206,7 @@ def make_full_source(source, title, paper_authors, paper_insts, job_id):
 
     #full_source = PREAMBLE+f"\n\\title{{\\bf {title}}}\n\\author{{{authors}}}"+"\n\\begin{document}\n\\maketitle"+source+"\n\\end{document}"
     #full_source = PREAMBLE+"\n\\begin{document}\n"+f"\n\\customtitle{{{title}}}{{{authors}}}{{{job_id}}}"+"{snrXv\\color{red}AI\\color{black}}"+f"{{{abstract}}}"+"\n\n\n"+source+"\n\\end{document}"
-    full_source = PREAMBLE+"\n\\begin{document}\n\\usepackage{NOTAPACKAGE}"+f"\n\\customtitle{{{title}}}{{{authors}}}{{{job_id}}}"+f"{{{insts}}}"+f"{{{abstract}}}"+"\n\n\n"+source+"\n\\end{document}"
+    full_source = PREAMBLE+"\n\\begin{document}\n"+f"\n\\customtitle{{{title}}}{{{authors}}}{{{job_id}}}"+f"{{{insts}}}"+f"{{{abstract}}}"+"\n\n\n"+source+"\n\\end{document}"
 
     return full_source, abstract
         

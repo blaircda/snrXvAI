@@ -20,7 +20,10 @@ In `degenerate/grammar`:
 
 Due to the potential to hit API errors, token limits and misguided LaTeX commands, it is possible that fewer than the specified number of papers are produced. 
 
-The results of the run are saved to a new directory `output/`. Successfully created papers are logged as `output/listing.json` and the .tex and .pdf files are saved to `output/papers/`. Failures are logged as `output/errors.json` and explicit logs (and offending .tex files if available) are saved in `output/failed/`.
+The results of the run are saved to a new directory `output/`. Successfully created papers are logged as `output/listing.json` and the .tex and .pdf files are saved to `output/papers/`. Failures are logged as `output/errors.json`.
+Failed .tex and .log files (if available) are saved in `output/failed/`. Model call logs are saved to `output/logs`. 
+
+*New from 06/12:* papers that fail LaTeX compilation are passed to a small agent loop (currently employing a free NVIDIA model on OpenRouter) to fix. These .tex files end up in `output/fix`.
 
 Other command line options:
 
@@ -35,7 +38,7 @@ Other command line options:
 | `-S` | `--schedule` | flag | off | Apply scheduling logic, for remote automated runs. Cannot be used with other options |
 | | `--run-ts` | custom timestamp YYYY-MM-DD_HHMMSS | set from time.gmtime() | Run timestamp string, can be set from command line for logging consistency |
 
-Schedule sets `Npapers = 10`, `Ncollabs=3`, `max_paper_authors=2`, `models="balanced"`,  `max_dear_models=5`.
+Schedule sets `Npapers = 10`, `Ncollabs=1`, `max_paper_authors=2`, `models="balanced"`,  `max_dear_models=5`.
 The schedule is set in the GitHub Actions workflow to currently run once a week.
 Subject to change.
 
