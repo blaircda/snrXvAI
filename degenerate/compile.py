@@ -214,7 +214,6 @@ def make_paper(source, papername):
     """
     Creates LaTeX file from `source` and builds pdf
     """
-    PAPERS_DIR.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -240,6 +239,11 @@ def make_paper(source, papername):
                                 text=True, start_new_session=True)
         try:
             stdout, stderr = proc.communicate(timeout=60)
+
+            log_file = tmp / f"{papername}.log"
+            if log_file.is_file():
+                shutil.copy(log_file, FIX_DIR / f"{papername}.log" ) # create or update the copy in the FIX directory
+
         except subprocess.TimeoutExpired as e:
             try:
                 os.killpg(proc.pid, signal.SIGKILL)   # kill latexmk AND the pdflatex it started
@@ -254,27 +258,26 @@ def make_paper(source, papername):
 
             FAILED_DIR.mkdir(parents=True, exist_ok=True)
             FIX_DIR.mkdir(parents=True, exist_ok=True)      
-
-            log_file = tmp / f"{papername}.log"
     
             if log_file.is_file():
                 target = get_unique( FAILED_DIR / f"{papername}.log" )
                 shutil.copy(log_file, target) # make one copy of the failure for our records
-                shutil.copy(log_file, FIX_DIR / f"{papername}.log" ) # make another copy to try to fix
-
                 log_message = extract_error_from_log(log_file)
                 err.log = log_message
+                
             save_failure(source, papername, None)
             save_fix(source, papername)
             raise err
         else:
             print(f"Building paper {papername} succeeded")
+            PAPERS_DIR.mkdir(parents=True, exist_ok=True)
             for f in [ f"{papername}.tex", f"{papername}.pdf"]:
                 shutil.copy(tmp / f, PAPERS_DIR)
 
 def extract_error_from_log(logfile):
-
-    print("Extract error from logfile")
+    """
+    extract error from logfile to pass to latexbot agent
+    """
     lines = logfile.read_text(errors="replace").splitlines(keepends=True)
 
     relevant = []
@@ -286,6 +289,3 @@ def extract_error_from_log(logfile):
 
     body = "".join(relevant)
     return body
-
-if __name__ == "__main__":
-    pass

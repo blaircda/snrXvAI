@@ -8,6 +8,7 @@ from degenerate.paths import PAPERS_DIR, FIX_DIR
 
 def run_harness(messages, paper_data, totals, log_file, max_iterations = 50):
     """
+    runs an agent loop
     """    
     usage = None
     system = SYS_INSTRUCTIONS
