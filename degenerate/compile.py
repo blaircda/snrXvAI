@@ -240,9 +240,12 @@ def make_paper(source, papername):
         try:
             stdout, stderr = proc.communicate(timeout=60)
 
+            # if there is already a log file copy in the FIX directory
+            # update it so that latexbot always has access
             log_file = tmp / f"{papername}.log"
-            if log_file.is_file():
-                shutil.copy(log_file, FIX_DIR / f"{papername}.log" ) # create or update the copy in the FIX directory
+            fix_log_file = FIX_DIR / f"{papername}.log"
+            if log_file.is_file() and fix_log_file.is_file():
+                shutil.copy(log_file, FIX_DIR / f"{papername}.log" ) 
 
         except subprocess.TimeoutExpired as e:
             try:
@@ -258,13 +261,18 @@ def make_paper(source, papername):
 
             FAILED_DIR.mkdir(parents=True, exist_ok=True)
             FIX_DIR.mkdir(parents=True, exist_ok=True)      
-    
+            target = get_unique( FAILED_DIR / f"{papername}.log" )
+
             if log_file.is_file():
-                target = get_unique( FAILED_DIR / f"{papername}.log" )
-                shutil.copy(log_file, target) # make one copy of the failure for our records
                 log_message = extract_error_from_log(log_file)
-                err.log = log_message
-                
+            else:
+                # if no log file was produced, create one
+                log_message = "LaTeX build did not produce a .log file"
+                log_file.write_text(log_message)
+
+            shutil.copy(log_file, target) # make one copy of the failure for our records
+            shutil.copy(log_file, FIX_DIR / f"{papername}.log") # make another copy for fixing
+            err.log = log_message
             save_failure(source, papername, None)
             save_fix(source, papername)
             raise err
